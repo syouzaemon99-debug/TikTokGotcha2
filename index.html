@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TikTokクリエイターガチャ</title>
+<style>
+  :root {
+    --bg: #f4f5f8;
+    --card: #ffffff;
+    --text: #0f172a;
+    --sub: #64748b;
+    --pink: #fe2c55;
+    --cyan: #25f4ee;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); max-width: 480px; margin: 0 auto; min-height: 100vh; padding-bottom: 85px; overflow-x: hidden; }
+
+  header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #fff; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 16px; cursor: pointer; }
+  .tt-badge { width: 28px; height: 28px; background: #000; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .tt-note { font-size: 16px; font-weight: 900; color: #fff; text-shadow: -1.5px -1px 0 var(--cyan), 1.5px 1px 0 var(--pink); line-height: 1; }
+  .head-right { display: flex; align-items: center; gap: 6px; }
+  .pill-btn { background: #f1f5f9; border: 1px solid var(--border); border-radius: 20px; padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
+  .pt-badge { background: #0f172a; color: #fff; border-radius: 20px; padding: 5px 12px; font-size: 12px; font-weight: 800; cursor: pointer; }
+
+  .sub-bar { display: flex; gap: 8px; padding: 10px 14px; overflow-x: auto; scrollbar-width: none; }
+  .sub-bar::-webkit-scrollbar { display: none; }
+  .sub-chip { flex: 0 0 auto; background: #fff; border: 1.5px solid var(--border); border-radius: 12px; padding: 8px 12px; font-size: 12px; cursor: pointer; }
+  .sub-chip.active { border-color: #000; background: #f8fafc; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .sub-chip strong { display: block; font-size: 13px; }
+  .sub-chip span { color: var(--sub); font-size: 11px; }
+
+  .lead-text { text-align: center; font-size: 12px; color: var(--sub); line-height: 1.5; padding: 4px 16px 10px; }
+
+  .stage-wrap { position: relative; padding: 16px 0; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+  .bg-cards { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px; opacity: 0.3; filter: blur(4px); pointer-events: none; }
+  .bg-dummy { background: linear-gradient(135deg, #a5f3fc, #fecdd3); border-radius: 10px; height: 90px; }
+  .bg-dummy:nth-child(2n) { background: linear-gradient(135deg, #fde68a, #c7d2fe); }
+
+  .pack-3d { position: relative; width: 178px; height: 256px; background: linear-gradient(160deg, #18181b 0%, #09090b 65%, #1e1b4b 100%); color: #fff; border-radius: 12px; box-shadow: -4px 4px 0 var(--cyan), 4px -4px 0 var(--pink), 0 18px 32px rgba(0,0,0,0.28); border: 1px solid #27272a; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; z-index: 2; transition: transform 0.15s; }
+  .pack-3d:active { transform: scale(0.95); }
+  .pack-3d.shaking { animation: shakePack 0.55s ease-in-out; }
+  @keyframes shakePack {
+    0% { transform: scale(1) rotate(0deg); }
+    20% { transform: scale(1.06) rotate(-6deg); }
+    40% { transform: scale(1.08) rotate(6deg); }
+    60% { transform: scale(1.1) rotate(-5deg); }
+    80% { transform: scale(1.12) rotate(5deg); filter: brightness(1.6); }
+    100% { transform: scale(1.25); opacity: 0; }
+  }
+  .pack-crimp-top, .pack-crimp-bot { position: absolute; left: 0; right: 0; height: 15px; background: repeating-linear-gradient(90deg, #27272a 0px, #27272a 2px, #18181b 2px, #18181b 4px); pointer-events: none; }
+  .pack-crimp-top { top: 0; border-bottom: 1px dashed #3f3f46; border-radius: 12px 12px 0 0; }
+  .pack-crimp-bot { bottom: 0; border-top: 1px dashed #3f3f46; border-radius: 0 0 12px 12px; }
+  .pack-emblem { width: 68px; height: 68px; background: #000; border: 2px solid #27272a; border-radius: 18px; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; pointer-events: none; box-shadow: 0 0 20px rgba(37,244,238,0.25); }
+  .pack-note { font-size: 38px; font-weight: 900; color: #fff; text-shadow: -2.5px -1.5px 0 var(--cyan), 2.5px 1.5px 0 var(--pink); }
+  .pack-name { font-weight: 900; font-size: 15px; letter-spacing: 0.5px; pointer-events: none; }
+  .pack-sub { font-size: 10px; color: var(--cyan); margin-top: 3px; font-weight: 700; letter-spacing: 1px; pointer-events: none; }
+
+  .info-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px; font-size: 12px; color: var(--sub); }
+  .rate-box { background: #fff; margin: 0 14px 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border); }
+  .rate-title { text-align: center; font-size: 11px; color: var(--sub); margin-bottom: 6px; font-weight: 700; }
+  .rate-list { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; font-size: 11px; font-weight: 800; }
+  .r-pill { padding: 2px 6px; border-radius: 4px; color: #fff; }
+  .bg-LR { background: linear-gradient(90deg, #06b6d4, #ec4899); }
+  .bg-UR { background: #ef4444; }
+  .bg-SSR { background: #f59e0b; }
+  .bg-SR { background: #8b5cf6; }
+  .bg-R { background: #3b82f6; }
+  .bg-N { background: #64748b; }
+
+  .action-area { display: flex; align-items: center; gap: 8px; padding: 0 14px; position: relative; z-index: 5; }
+  button { touch-action: manipulation; }
+  .btn-main { flex: 1; background: #0f172a; color: #fff; border: none; border-radius: 999px; padding: 15px; font-size: 16px; font-weight: 900; cursor: pointer; }
+  .btn-main:active { transform: scale(0.97); }
+  .btn-sub { background: #fff; border: 1.5px solid var(--border); border-radius: 999px; padding: 14px 16px; font-size: 14px; font-weight: 800; cursor: pointer; }
+  .btn-pt { background: #fff1f4; color: var(--pink); border: 1.5px solid #fecdd3; border-radius: 999px; padding: 9px 13px; font-size: 11px; font-weight: 800; line-height: 1.2; cursor: pointer; text-align: center; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+  .panel { padding: 14px; }
+
+  .search-box, .inp { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border); font-size: 14px; background: #fff; margin-bottom: 8px; outline: none; }
+  .search-box:focus, .inp:focus { border-color: #0f172a; }
+  .filter-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .f-chip { background: #fff; border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: 11px; font-weight: 800; cursor: pointer; flex: 0 0 auto; }
+  .f-chip.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+
+  .zukan-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .z-card { background: #fff; border-radius: 12px; padding: 10px 6px; text-align: center; border: 2px solid var(--border); }
+  .z-card.locked { opacity: 0.45; background: #e2e8f0; }
+  .z-avatar { width: 52px; height: 52px; border-radius: 50%; margin: 0 auto 6px; background: #f8fafc; display: flex; align-items: center; justify-content: center; font-size: 24px; overflow: hidden; border: 1px solid var(--border); }
+  .z-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .z-name { font-size: 11px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .z-sub { font-size: 10px; color: var(--sub); margin-top: 2px; }
+
+  .shop-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .shop-btn { background: var(--pink); color: #fff; border: none; border-radius: 999px; padding: 8px 14px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  .shop-btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+
+  .achieve-item { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+
+  .admin-box { background: #fff; border: 1.5px solid #0f172a; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  .admin-title { font-size: 14px; font-weight: 900; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .admin-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); gap: 6px; font-size: 12px; }
+  .mini-sel { padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); font-size: 11px; font-weight: 800; }
+  .del-btn { background: #fee2e2; color: #dc2626; border: none; border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 800; cursor: pointer; flex-shrink: 0; }
+
+  nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: #ffffff; border-top: 1px solid var(--border); display: flex; padding: 8px 0 18px; z-index: 20; }
+  .nav-item { flex: 1; text-align: center; font-size: 11px; font-weight: 700; color: var(--sub); cursor: pointer; padding: 4px 0; }
+  .nav-item.active { color: var(--text); }
+  .nav-icon { font-size: 19px; display: block; margin-bottom: 2px; pointer-events: none; }
+
+  .overlay { position: fixed; inset: 0; background: rgba(9,9,11,0.92); z-index: 100; display: none; flex-direction: column; justify-content: center; align-items: center; padding: 16px; }
+  .overlay.show { display: flex; }
+  .res-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; width: 100%; max-height: 68vh; overflow-y: auto; }
+  .res-grid.single { grid-template-columns: 1fr; max-width: 250px; }
+  .res-card { background: #fff; border-radius: 16px; padding: 14px 10px; text-align: center; border: 3px solid #cbd5e1; animation: pop 0.25s ease; }
+  .res-img { width: 68px; height: 68px; border-radius: 50%; object-fit: cover; margin: 8px auto; display: block; border: 2px solid var(--border); }
+  @keyframes pop { 0% { transform: scale(0.7); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  .b-LR { border-color: #ec4899; box-shadow: 0 0 22px rgba(236,72,153,0.65); }
+  .b-UR { border-color: #ef4444; box-shadow: 0 0 16px rgba(239,68,68,0.5); }
+  .b-SSR { border-color: #f59e0b; box-shadow: 0 0 14px rgba(245,158,11,0.5); }
+  .b-SR { border-color: #8b5cf6; }
+  .b-R { border-color: #3b82f6; }
+
+  .share-btn { background: #000; color: #fff; border: 1px solid #334155; border-radius: 999px; padding: 12px 18px; font-size: 13px; font-weight: 800; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo" id="logoTrigger">
+    <div class="tt-badge"><span class="tt-note">♪</span></div>
+    <span>TikTokガチャ</span>
+  </div>
+  <div class="head-right">
+    <button type="button" class="pill-btn" id="soundBtn">🔊 音オン</button>
+    <div class="pt-badge" id="headPtBadge"><span id="pt">0</span> pt</div>
+  </div>
+</header>
+
+<!-- ガチャタブ -->
+<div id="sec-gacha" class="section active">
+  <div class="sub-bar">
+    <div class="sub-chip" id="btnDaily">
+      <strong>デイリーカード <span style="color:var(--pink);">●</span></strong>
+      <span id="dailyStatus">今日の1枚を受け取る</span>
+    </div>
+    <div class="sub-chip active" id="pack-all">
+      <strong>全ジャンルパック</strong>
+      <span>無料 / 制限なし</span>
+    </div>
+    <div class="sub-chip" id="pack-high">
+      <strong>大物限定パック</strong>
+      <span>🔒 100pt で解放</span>
+    </div>
+  </div>
+
+  <p class="lead-text">パックを開けると登録クリエイターがカードで登場。<br>高ランクほどレア。被るとポイント2倍獲得。</p>
+
+  <div class="stage-wrap">
+    <div class="bg-cards">
+      <div class="bg-dummy"></div><div class="bg-dummy"></div><div class="bg-dummy"></div><div class="bg-dummy"></div>
+      <div class="bg-dummy"></div><div class="bg-dummy"></div><div class="bg-dummy"></div><div class="bg-dummy"></div>
+    </div>
+    <div class="pack-3d" id="packBtn">
+      <div class="pack-crimp-top"></div>
+      <div class="pack-emblem"><span class="pack-note">♪</span></div>
+      <div class="pack-name" id="packTitle">TikTokガチャ</div>
+      <div class="pack-sub" id="packSub">CREATOR PACK</div>
+      <div class="pack-crimp-bot"></div>
+    </div>
+  </div>
+
+  <div class="info-row">
+    <span id="packLabel">全ジャンルパック</span>
+    <span>図鑑: <strong id="zukanStat">0 / 0人</strong></span>
+    <span style="cursor:pointer; text-decoration:underline;" id="btnHistory">履歴 ›</span>
+  </div>
+
+  <div class="rate-box">
+    <div class="rate-title">排出率</div>
+    <div class="rate-list">
+      <span><span class="r-pill bg-LR">LR</span> 0.5%</span>
+      <span><span class="r-pill bg-UR">UR</span> 1.5%</span>
+      <span><span class="r-pill bg-SSR">SSR</span> 6%</span>
+      <span><span class="r-pill bg-SR">SR</span> 12%</span>
+      <span><span class="r-pill bg-R">R</span> 30%</span>
+      <span><span class="r-pill bg-N">N</span> 50%</span>
+    </div>
+  </div>
+
+  <div class="action-area">
+    <button type="button" class="btn-main" id="btnPull1">1回引く</button>
+    <button type="button" class="btn-sub" id="btnPull10">10連</button>
+    <button type="button" class="btn-pt" id="btnPullPt">300pt<br>SSR確定</button>
+  </div>
+</div>
+
+<!-- 図鑑タブ -->
+<div id="sec-zukan" class="section panel">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:13px;">
+    <strong>クリエイター図鑑（<span id="zukanTabCount">0/0</span>）</strong>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <button type="button" class="pill-btn" id="btnShareZukan">𝕏 図鑑をシェア</button>
+      <span style="color:#ef4444; cursor:pointer; font-size:11px;" id="btnReset">初期化</span>
+    </div>
+  </div>
+  <input type="search" class="search-box" id="searchInput" placeholder="名前やジャンルで検索">
+  <div class="filter-row" id="filterRow">
+    <button type="button" class="f-chip active" data-r="ALL">すべて</button>
+    <button type="button" class="f-chip" data-r="OWNED">所持のみ</button>
+    <button type="button" class="f-chip" data-r="LR">LR</button>
+    <button type="button" class="f-chip" data-r="UR">UR</button>
+    <button type="button" class="f-chip" data-r="SSR">SSR</button>
+    <button type="button" class="f-chip" data-r="SR">SR</button>
+    <button type="button" class="f-chip" data-r="R">R</button>
+    <button type="button" class="f-chip" data-r="N">N</button>
+  </div>
+  <div class="zukan-grid" id="zukanGrid"></div>
+</div>
+
+<!-- ポイント交換所タブ -->
+<div id="sec-shop" class="section panel">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+    <strong style="font-size:15px;">ポイント交換所</strong>
+    <span style="background:#0f172a; color:#fff; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800;">所持: <span id="shopPt">0</span> pt</span>
+  </div>
+
+  <div class="shop-card">
+    <div>
+      <strong style="font-size:14px;">SSR以上確定ガチャ（1回）</strong>
+      <p style="font-size:11px; color:var(--sub); margin-top:2px;">SSR・UR・LRランクのクリエイターが必ず出現</p>
+    </div>
+    <button type="button" class="shop-btn" id="shopBuySSR">300 pt</button>
+  </div>
+
+  <div class="shop-card">
+    <div>
+      <strong style="font-size:14px;">LR確定レジェンドパック（1回）</strong>
+      <p style="font-size:11px; color:var(--sub); margin-top:2px;">最高ランクLRのクリエイター確定</p>
+    </div>
+    <button type="button" class="shop-btn" id="shopBuyLR">1,000 pt</button>
+  </div>
+
+  <strong style="display:block; margin:16px 0 8px; font-size:13px;">未所持クリエイターと直接交換</strong>
+  <div id="directExchangeList"></div>
+</div>
+
+<!-- 実績タブ -->
+<div id="sec-achieve" class="section panel">
+  <strong style="display:block; margin-bottom:10px; font-size:14px;">実績・プレイ記録</strong>
+  <div id="achieveList"></div>
+  <div style="margin-top:20px; text-align:center;">
+    <button type="button" class="pill-btn" id="openAdminBtn">🔧 管理者メニューを開く</button>
+  </div>
+</div>
+
+<!-- 管理者タブ（暗証番号 810 で表示） -->
+<div id="sec-admin" class="section panel">
+  <div class="admin-box">
+    <div class="admin-title">
+      <span>➕ クリエイター追加（ランク選択・写真対応）</span>
+      <button type="button" class="pill-btn" id="closeAdminBtn">閉じる</button>
+    </div>
+    <label style="font-size:11px; font-weight:800; color:var(--sub); display:block; margin-bottom:3px;">ランク（レアリティ）を選択</label>
+    <select class="inp" id="addRank" style="font-weight:800;">
+      <option value="LR">LR（排出率 0.5% / 交換 1500pt）</option>
+      <option value="UR">UR（排出率 1.5% / 交換 600pt）</option>
+      <option value="SSR">SSR（排出率 6% / 交換 250pt）</option>
+      <option value="SR">SR（排出率 12% / 交換 100pt）</option>
+      <option value="R">R（排出率 30% / 交換 40pt）</option>
+      <option value="N" selected>N（排出率 50% / 交換 20pt）</option>
+    </select>
+    <input type="text" class="inp" id="addName" placeholder="名前（必須・例: バヤシ / Bayashi）">
+    <input type="text" class="inp" id="addGenre" placeholder="ジャンル（例: グルメ、ダンス）">
+    <input type="text" class="inp" id="addSubText" placeholder="サブ表記・フォロワー数など（任意・例: 5500万人）">
+    <input type="text" class="inp" id="addIcon" placeholder="絵文字（写真なしの場合、例: 🍳）" value="🎵">
+    <div style="margin-bottom:10px; font-size:12px;">
+      <label style="font-weight:700; display:block; margin-bottom:4px;">📷 アルバムから写真を選択（自動で軽量化）:</label>
+      <input type="file" id="addPhotoFile" accept="image/*">
+      <div id="photoPreviewWrap" style="margin-top:6px;"></div>
+    </div>
+    <button type="button" class="btn-main" style="width:100%; padding:12px; font-size:14px; background:var(--pink);" id="btnAddCreator">追加して保存</button>
+  </div>
+
+  <div class="admin-box">
+    <div class="admin-title"><span>☁️ GitHub Pages 自動反映設定</span></div>
+    <p style="font-size:11px; color:var(--sub); margin-bottom:8px; line-height:1.4;">設定すると追加・削除時に自動でGitHubの `index.html` を更新し、URLを開いた全員に反映します（設定情報はあなたの端末にのみ保存）。</p>
+    <input type="text" class="inp" id="ghOwner" placeholder="GitHubユーザー名">
+    <input type="text" class="inp" id="ghRepo" placeholder="リポジトリ名（例: tiktok-gacha）">
+    <input type="password" class="inp" id="ghToken" placeholder="Personal Access Token (repo権限)">
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="btn-sub" style="flex:1; padding:10px; font-size:12px;" id="btnSaveGh">設定を保存</button>
+      <button type="button" class="btn-main" style="flex:1; padding:10px; font-size:12px;" id="btnSyncGh">今すぐ全員に反映</button>
+    </div>
+    <div id="ghStatus" style="font-size:11px; color:#10b981; margin-top:6px; font-weight:700;"></div>
+  </div>
+
+  <div class="admin-box">
+    <div class="admin-title"><span>💾 データバックアップ（コピー・復元）</span></div>
+    <p style="font-size:11px; color:var(--sub); margin-bottom:8px;">機種変更やキャッシュ消去に備えて、登録したクリエイター一覧をバックアップできます。</p>
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="btn-sub" style="flex:1; padding:9px; font-size:12px;" id="btnExportJson">一覧をコピー</button>
+      <button type="button" class="btn-sub" style="flex:1; padding:9px; font-size:12px;" id="btnImportJson">データから復元</button>
+    </div>
+  </div>
+
+  <div class="admin-box">
+    <div class="admin-title"><span>📋 登録済みクリエイター一覧（<span id="adminCount">0</span>人）</span></div>
+    <div id="adminCreatorList"></div>
+  </div>
+</div>
+
+<!-- ボトムナビ -->
+<nav>
+  <div class="nav-item active" data-tab="gacha"><span class="nav-icon">♪</span>ガチャ</div>
+  <div class="nav-item" data-tab="zukan"><span class="nav-icon">🔍</span>図鑑</div>
+  <div class="nav-item" data-tab="shop"><span class="nav-icon">💎</span>ポイント</div>
+  <div class="nav-item" data-tab="achieve"><span class="nav-icon">🏆</span>実績</div>
+</nav>
+
+<!-- 結果オーバーレイ -->
+<div class="overlay" id="overlay">
+  <div style="color:#fff; font-size:13px; font-weight:800; margin-bottom:10px;" id="resHeader">獲得カード</div>
+  <div class="res-grid" id="resGrid"></div>
+  <div style="display:flex; gap:10px; width:100%; max-width:300px; margin-top:16px;">
+    <button type="button" class="share-btn" id="btnShareRes">𝕏 シェア</button>
+    <button type="button" class="btn-main" style="padding:12px; font-size:15px; background:var(--pink);" id="btnCloseOverlay">OK</button>
+  </div>
+</div>
+
+<script id="app-script">
+(function() {
+  const ADMIN_PASS = "810";
+
+  /* CREATORS_DATA_START */
+  const DEFAULT_CREATORS = [];
+  /* CREATORS_DATA_END */
+
+  let CREATORS = [...DEFAULT_CREATORS];
+  try {
+    const customList = localStorage.getItem("tt_custom_creators_v2");
+    if (customList) CREATORS = JSON.parse(customList);
+  } catch (e) {}
+
+  const RARITIES = [
+    { key: "LR",  order: 6, rate: 0.5,  pt: 500, cost: 1500 },
+    { key: "UR",  order: 5, rate: 1.5,  pt: 200, cost: 600 },
+    { key: "SSR", order: 4, rate: 6.0,  pt: 80,  cost: 250 },
+    { key: "SR",  order: 3, rate: 12.0, pt: 30,  cost: 100 },
+    { key: "R",   order: 2, rate: 30.0, pt: 10,  cost: 40 },
+    { key: "N",   order: 1, rate: 50.0, pt: 5,   cost: 20 }
+  ];
+
+  let state = { pt: 0, owned: {}, pulls: 0, history: [], highUnlocked: false, lastDaily: "" };
+  try {
+    const saved = localStorage.getItem("tt_gacha_v4");
+    if (saved) state = Object.assign(state, JSON.parse(saved));
+  } catch (e) {}
+
+  let currentPack = "all";
+  let soundOn = true;
+  let searchQuery = "";
+  let rarityFilter = "ALL";
+  let adminUnlocked = false;
+  let uploadedBase64 = "";
+  let isPulling = false;
+  let lastResults = [];
+
+  function save() {
+    try { localStorage.setItem("tt_gacha_v4", JSON.stringify(state)); } catch (e) {}
+    renderUI();
+  }
+
+  function saveCreators() {
+    try { localStorage.setItem("tt_custom_creators_v2", JSON.stringify(CREATORS)); } catch (e) {}
+    renderUI();
+  }
+
+  function getRarityObj(rankKey) {
+    return RARITIES.find(r => r.key === rankKey) || RARITIES[5];
+  }
+
+  function renderAvatar(c) {
+    if (c.img) return `<img src="${c.img}" alt="">`;
+    return c.icon || "🎵";
+  }
+
+  function beep(freq, dur) {
+    if (!soundOn) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = freq || 660;
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (dur || 0.15));
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + (dur || 0.16));
+    } catch (e) {}
+  }
+
+  function grantCreator(c, givePt) {
+    const r = getRarityObj(c.rank);
+    const isNew = !state.owned[c.id];
+    state.owned[c.id] = (state.owned[c.id] || 0) + 1;
+    const earnedPt = givePt ? (isNew ? r.pt : r.pt * 2) : 0;
+    state.pt += earnedPt;
+    state.pulls += 1;
+    state.history.unshift(`${r.key} ${c.name}`);
+    if (state.history.length > 30) state.history.pop();
+    return { c, r, isNew, earnedPt };
+  }
+
+  function roll(pool) {
+    const rand = Math.random() * 100;
+    let acc = 0, targetR = RARITIES[5];
+    for (const r of RARITIES) { acc += r.rate; if (rand < acc) { targetR = r; break; } }
+    const filtered = pool.filter(c => c.rank === targetR.key);
+    const list = filtered.length ? filtered : pool;
+    const c = list[Math.floor(Math.random() * list.length)];
+    return grantCreator(c, true);
+  }
+
+  function showResultModal(results, title) {
+    lastResults = results;
+    document.getElementById("resHeader").textContent = title || "獲得カード";
+    const grid = document.getElementById("resGrid");
+    grid.className = "res-grid" + (results.length === 1 ? " single" : "");
+    grid.innerHTML = results.map(item => `
+      <div class="res-card b-${item.r.key}">
+        <span class="r-pill bg-${item.r.key}" style="font-size:11px;">${item.r.key}</span>
+        ${item.isNew ? '<span style="font-size:10px;color:#ef4444;font-weight:900;"> NEW!</span>' : '<span style="font-size:10px;color:#2563eb;font-weight:800;"> 被り2倍pt</span>'}
+        ${item.c.img ? `<img src="${item.c.img}" class="res-img">` : `<div style="font-size:38px; margin:8px 0;">${item.c.icon}</div>`}
+        <div style="font-size:13px; font-weight:800;">${item.c.name}</div>
+        <div style="font-size:11px; color:#64748b;">${item.c.genre}${item.c.subText ? ' / ' + item.c.subText : ''}</div>
+        ${item.earnedPt ? `<div style="font-size:11px; color:#10b981; font-weight:800; margin-top:4px;">+${item.earnedPt} pt</div>` : ''}
+      </div>
+    `).join("");
+    document.getElementById("overlay").classList.add("show");
+  }
+
+  function pull(times, mode, onSuccess) {
+    if (isPulling) return;
+    if (!CREATORS.length) {
+      alert("まだクリエイターが登録されていません。\n左上のロゴを5回タップ（暗証番号: 810）してクリエイターを追加してください！");
+      return;
+    }
+    let pool = currentPack === "high" ? CREATORS.filter(c => ["LR", "UR", "SSR"].includes(c.rank)) : CREATORS;
+    if (mode === "SSR") pool = CREATORS.filter(c => ["LR", "UR", "SSR"].includes(c.rank));
+    if (mode === "LR") pool = CREATORS.filter(c => c.rank === "LR");
+    if (!pool.length) {
+      alert("該当ランクのクリエイターがまだ登録されていません！");
+      return;
+    }
+
+    isPulling = true;
+    if (onSuccess) onSuccess();
+    const results = [];
+    for (let i = 0; i < times; i++) results.push(roll(pool));
+    save();
+
+    const packEl = document.getElementById("packBtn");
+    packEl.classList.add("shaking");
+    beep(440, 0.12);
+    setTimeout(() => beep(660, 0.12), 180);
+
+    setTimeout(() => {
+      packEl.classList.remove("shaking");
+      const hasHigh = results.some(x => ["LR", "UR", "SSR"].includes(x.r.key));
+      beep(hasHigh ? 1040 : 880, 0.25);
+      showResultModal(results, times > 1 ? `${times}連ガチャ結果` : "パック開封結果");
+      isPulling = false;
+    }, 520);
+  }
+
+  function switchTab(tabName) {
+    document.querySelectorAll(".nav-item").forEach(n => {
+      n.classList.toggle("active", n.getAttribute("data-tab") === tabName);
+    });
+    document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+    document.getElementById("sec-" + tabName).classList.add("active");
+  }
+
+  function openAdminAuth() {
+    if (adminUnlocked) { switchTab("admin"); return; }
+    const pw = prompt("管理者番号を入力してください");
+    if (pw === ADMIN_PASS) {
+      adminUnlocked = true;
+      loadGhConfig();
+      renderUI();
+      switchTab("admin");
+    } else if (pw !== null) {
+      alert("番号が違います");
+    }
+  }
+
+  function loadGhConfig() {
+    try {
+      const cfg = JSON.parse(localStorage.getItem("tt_gh_cfg") || "{}");
+      if (cfg.owner) document.getElementById("ghOwner").value = cfg.owner;
+      if (cfg.repo) document.getElementById("ghRepo").value = cfg.repo;
+      if (cfg.token) document.getElementById("ghToken").value = cfg.token;
+    } catch (e) {}
+  }
+
+  async function syncToGithub() {
+    const owner = document.getElementById("ghOwner").value.trim();
+    const repo = document.getElementById("ghRepo").value.trim();
+    const token = document.getElementById("ghToken").value.trim();
+    const statusEl = document.getElementById("ghStatus");
+    if (!owner || !repo || !token) {
+      statusEl.style.color = "#64748b";
+      statusEl.textContent = "※ GitHub情報を入力・保存すると自動公開反映が有効になります";
+      return;
+    }
+    statusEl.style.color = "#2563eb";
+    statusEl.textContent = "GitHubへ反映中...";
+    try {
+      const apiUrl = `https://github.com{owner}/${repo}/contents/index.html`;
+      const getRes = await fetch(apiUrl, { headers: { Authorization: `token ${token}` } });
+      if (!getRes.ok) throw new Error("ファイル取得失敗（ユーザー名・リポジトリ名・トークンを確認してください）");
+      const fileData = await getRes.json();
+      const rawHtml = decodeURIComponent(escape(atob(fileData.content.replace(/\n/g, ""))));
+      const newJson = JSON.stringify(CREATORS, null, 2);
+      const updatedHtml = rawHtml.replace(
+        /\/\* CREATORS_DATA_START \*\/[\s\S]*?\/\* CREATORS_DATA_END \*\//,
+        `/* CREATORS_DATA_START */\n  const DEFAULT_CREATORS = ${newJson};\n  /* CREATORS_DATA_END */`
+      );
+      const encoded = btoa(unescape(encodeURIComponent(updatedHtml)));
+      const putRes = await fetch(apiUrl, {
+        method: "PUT",
+        headers: { Authorization: `token ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ message: "Update creators via admin", content: encoded, sha: fileData.sha })
+      });
+      if (!putRes.ok) throw new Error("書き込みエラー（Tokenのrepo権限を確認してください）");
+      statusEl.style.color = "#10b981";
+      statusEl.textContent = "✅ GitHub Pagesへ反映完了！（約1分で全員の画面に反映）";
+    } catch (err) {
+      statusEl.style.color = "#ef4444";
+      statusEl.textContent = "❌ " + err.message;
+    }
+  }
+
+  function renderUI() {
+    document.getElementById("pt").textContent = state.pt.toLocaleString();
+    document.getElementById("shopPt").textContent = state.pt.toLocaleString();
+    const ownedCount = CREATORS.filter(c => state.owned[c.id]).length;
+    document.getElementById("zukanStat").textContent = `${ownedCount} / ${CREATORS.length}人`;
+    document.getElementById("zukanTabCount").textContent = `${ownedCount} / ${CREATORS.length}人`;
+
+    const today = new Date().toDateString();
+    document.getElementById("dailyStatus").textContent = state.lastDaily === today ? "受取済み" : "今日の1枚を受け取る";
+
+    document.getElementById("pack-all").classList.toggle("active", currentPack === "all");
+    document.getElementById("pack-high").classList.toggle("active", currentPack === "high");
+    document.getElementById("pack-high").querySelector("span").textContent = state.highUnlocked ? "解放済み" : "🔒 100pt で解放";
+    document.getElementById("packLabel").textContent = currentPack === "high" ? "大物限定パック" : "全ジャンルパック";
+    document.getElementById("packSub").textContent = currentPack === "high" ? "LEGEND PACK" : "CREATOR PACK";
+
+    const q = searchQuery.trim().toLowerCase();
+    const sorted = [...CREATORS].sort((a, b) => getRarityObj(b.rank).order - getRarityObj(a.rank).order).filter(c => {
+      const cnt = state.owned[c.id] || 0;
+      if (rarityFilter === "OWNED" && !cnt) return false;
+      if (rarityFilter !== "ALL" && rarityFilter !== "OWNED" && c.rank !== rarityFilter) return false;
+      if (q && !c.name.toLowerCase().includes(q) && !c.genre.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    document.getElementById("zukanGrid").innerHTML = sorted.length ? sorted.map(c => {
+      const cnt = state.owned[c.id] || 0;
+      return `<div class="z-card ${cnt ? '' : 'locked'}">
+        <div style="font-size:10px; font-weight:800; margin-bottom:4px;">${c.rank} ${cnt ? '×' + cnt : ''}</div>
+        <div class="z-avatar">${cnt ? renderAvatar(c) : '?'}</div>
+        <div class="z-name">${cnt ? c.name : '？？？'}</div>
+        <div class="z-sub">${cnt ? c.genre : (c.subText || '未獲得')}</div>
+      </div>`;
+    }).join("") : `<div style="grid-column:1/-1; text-align:center; color:#64748b; padding:24px; font-size:13px;">${CREATORS.length ? '該当するクリエイターがいません' : 'まだクリエイターが登録されていません'}</div>`;
+
+    document.getElementById("shopBuySSR").disabled = state.pt < 300;
+    document.getElementById("shopBuyLR").disabled = state.pt < 1000;
+
+    const unowned = [...CREATORS].sort((a, b) => getRarityObj(b.rank).order - getRarityObj(a.rank).order).filter(c => !state.owned[c.id]);
+    document.getElementById("directExchangeList").innerHTML = unowned.length ? unowned.map(c => {
+      const r = getRarityObj(c.rank);
+      const canBuy = state.pt >= r.cost;
+      return `<div class="shop-card">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:36px; height:36px; border-radius:50%; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:24px; background:#f1f5f9;">${renderAvatar(c)}</div>
+          <div>
+            <div><span class="r-pill bg-${r.key}" style="font-size:10px;">${r.key}</span> <strong style="font-size:13px;">${c.name}</strong></div>
+            <div style="font-size:11px; color:#64748b;">${c.genre}${c.subText ? ' / ' + c.subText : ''}</div>
+          </div>
+        </div>
+        <button type="button" class="shop-btn" data-buy-id="${c.id}" ${canBuy ? '' : 'disabled'}>${r.cost} pt</button>
+      </div>`;
+    }).join("") : `<div style="text-align:center; color:#64748b; padding:16px; font-size:13px;">${CREATORS.length ? '🎉 全クリエイターコンプリート済み！' : 'クリエイターを追加するとここに表示されます'}</div>`;
+
+    const achieves = [
+      { title: "はじめての開封（1回引く）", done: state.pulls >= 1 },
+      { title: "ガチャ中毒（累計30回引く）", done: state.pulls >= 30 },
+      { title: "図鑑10人達成", done: ownedCount >= 10 },
+      { title: "図鑑コンプリート", done: CREATORS.length > 0 && ownedCount >= CREATORS.length }
+    ];
+    document.getElementById("achieveList").innerHTML = achieves.map(a => `
+      <div class="achieve-item">
+        <span>${a.title}</span>
+        <strong style="color:${a.done ? '#10b981' : '#94a3b8'};">${a.done ? '達成済' : '未達成'}</strong>
+      </div>
+    `).join("") + `<div style="font-size:12px; color:#64748b; margin-top:8px;">累計ガチャ回数: ${state.pulls}回</div>`;
+
+    if (adminUnlocked) {
+      document.getElementById("adminCount").textContent = CREATORS.length;
+      document.getElementById("adminCreatorList").innerHTML = CREATORS.length ? [...CREATORS].sort((a, b) => getRarityObj(b.rank).order - getRarityObj(a.rank).order).map(c => {
+        const opts = RARITIES.map(r => `<option value="${r.key}" ${c.rank === r.key ? 'selected' : ''}>${r.key}</option>`).join("");
+        return `<div class="admin-row">
+          <div style="display:flex; align-items:center; gap:6px; overflow:hidden; flex:1;">
+            <select class="mini-sel" data-rank-id="${c.id}">${opts}</select>
+            <strong style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.name}</strong>
+          </div>
+          <button type="button" class="del-btn" data-del-id="${c.id}">削除</button>
+        </div>`;
+      }).join("") : `<div style="color:#64748b; font-size:12px; padding:8px 0;">まだ登録されていません</div>`;
+    }
+  }
+
+  document.getElementById("addPhotoFile").addEventListener("change", function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement("canvas");
+        const size = 160;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        uploadedBase64 = canvas.toDataURL("image/jpeg", 0.78);
+        document.getElementById("photoPreviewWrap").innerHTML = `<img src="${uploadedBase64}" style="width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid #0f172a;">`;
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById("btnAddCreator").addEventListener("click", () => {
+    const rank = document.getElementById("addRank").value;
+    const name = document.getElementById("addName").value.trim();
+    const genre = document.getElementById("addGenre").value.trim() || "エンタメ";
+    const subText = document.getElementById("addSubText").value.trim();
+    const icon = document.getElementById("addIcon").value.trim() || "🎵";
+    if (!name) return alert("名前を入力してください");
+    const nextId = CREATORS.reduce((m, c) => Math.max(m, c.id), 0) + 1;
+    CREATORS.push({ id: nextId, rank, name, genre, subText, icon, img: uploadedBase64 });
+    saveCreators();
+    document.getElementById("addName").value = "";
+    document.getElementById("addGenre").value = "";
+    document.getElementById("addSubText").value = "";
+    document.getElementById("addPhotoFile").value = "";
+    document.getElementById("photoPreviewWrap").innerHTML = "";
+    uploadedBase64 = "";
+    alert(`[${rank}] ${name} を追加しました！`);
+    syncToGithub();
+  });
+
+  document.getElementById("adminCreatorList").addEventListener("change", (e) => {
+    const sel = e.target.closest("[data-rank-id]");
+    if (!sel) return;
+    const id = Number(sel.getAttribute("data-rank-id"));
+    const target = CREATORS.find(c => c.id === id);
+    if (target) {
+      target.rank = sel.value;
+      saveCreators();
+      syncToGithub();
+    }
+  });
+
+  document.getElementById("adminCreatorList").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-del-id]");
+    if (!btn) return;
+    const id = Number(btn.getAttribute("data-del-id"));
+    const target = CREATORS.find(c => c.id === id);
+    if (!confirm(`「${target.name}」を削除しますか？`)) return;
+    CREATORS = CREATORS.filter(c => c.id !== id);
+    saveCreators();
+    syncToGithub();
+  });
+
+  document.getElementById("btnExportJson").addEventListener("click", () => {
+    const json = JSON.stringify(CREATORS);
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(json).then(() => alert("クリエイター一覧データをコピーしました！メモ帳などに貼り付けて保管できます。"));
+    } else {
+      prompt("以下をコピーして保管してください:", json);
+    }
+  });
+
+  document.getElementById("btnImportJson").addEventListener("click", () => {
+    const raw = prompt("バックアップしたデータを貼り付けてください:");
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) throw new Error();
+      CREATORS = parsed;
+      saveCreators();
+      alert(`${CREATORS.length}人分のデータを復元しました！`);
+      syncToGithub();
+    } catch (e) {
+      alert("データの形式が正しくありません");
+    }
+  });
+
+  document.getElementById("btnSaveGh").addEventListener("click", () => {
+    const cfg = {
+      owner: document.getElementById("ghOwner").value.trim(),
+      repo: document.getElementById("ghRepo").value.trim(),
+      token: document.getElementById("ghToken").value.trim()
+    };
+    localStorage.setItem("tt_gh_cfg", JSON.stringify(cfg));
+    alert("GitHub連携設定を保存しました");
+  });
+  document.getElementById("btnSyncGh").addEventListener("click", syncToGithub);
+
+  // SNSシェア
+  document.getElementById("btnShareRes").addEventListener("click", () => {
+    if (!lastResults.length) return;
+    const best = [...lastResults].sort((a, b) => b.r.order - a.r.order)[0];
+    const text = `TikTokガチャで【${best.r.key}】${best.c.name} を引いた！\n#TikTokガチャ`;
+    window.open(`https://twitter.com{encodeURIComponent(text)}&url=${encodeURIComponent(location.href)}`, "_blank");
+  });
+
+  document.getElementById("btnShareZukan").addEventListener("click", () => {
+    const ownedCount = CREATORS.filter(c => state.owned[c.id]).length;
+    const text = `TikTokガチャ図鑑【${ownedCount} / ${CREATORS.length}人】達成中！\n#TikTokガチャ`;
+    window.open(`https://twitter.com{encodeURIComponent(text)}&url=${encodeURIComponent(location.href)}`, "_blank");
+  });
+
+  let logoTaps = 0, tapTimer = null;
+  document.getElementById("logoTrigger").addEventListener("click", () => {
+    logoTaps++;
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(() => { logoTaps = 0; }, 1500);
+    if (logoTaps >= 5) { logoTaps = 0; openAdminAuth(); }
+  });
+  document.getElementById("openAdminBtn").addEventListener("click", openAdminAuth);
+  document.getElementById("closeAdminBtn").addEventListener("click", () => switchTab("gacha"));
+
+  document.getElementById("btnPull1").addEventListener("click", () => pull(1, null));
+  document.getElementById("packBtn").addEventListener("click", () => pull(1, null));
+  document.getElementById("btnPull10").addEventListener("click", () => pull(10, null));
+  document.getElementById("btnPullPt").addEventListener("click", () => {
+    if (state.pt < 300) return alert("300ptで「SSR以上確定1回」が引けます！（現在: " + state.pt + "pt）");
+    pull(1, "SSR", () => { state.pt -= 300; });
+  });
+  document.getElementById("headPtBadge").addEventListener("click", () => switchTab("shop"));
+
+  document.getElementById("shopBuySSR").addEventListener("click", () => {
+    if (state.pt < 300) return;
+    switchTab("gacha");
+    pull(1, "SSR", () => { state.pt -= 300; });
+  });
+  document.getElementById("shopBuyLR").addEventListener("click", () => {
+    if (state.pt < 1000) return;
+    switchTab("gacha");
+    pull(1, "LR", () => { state.pt -= 1000; });
+  });
+  document.getElementById("directExchangeList").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-buy-id]");
+    if (!btn || btn.disabled) return;
+    const id = Number(btn.getAttribute("data-buy-id"));
+    const c = CREATORS.find(x => x.id === id);
+    if (!c) return;
+    const r = getRarityObj(c.rank);
+    if (state.pt < r.cost) return;
+    state.pt -= r.cost;
+    const res = grantCreator(c, false);
+    beep(920, 0.2);
+    save();
+    showResultModal([res], "ポイント交換完了！");
+  });
+
+  document.getElementById("searchInput").addEventListener("input", (e) => {
+    searchQuery = e.target.value;
+    renderUI();
+  });
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const chip = e.target.closest(".f-chip");
+    if (!chip) return;
+    document.querySelectorAll(".f-chip").forEach(c => c.classList.remove("active"));
+    chip.classList.add("active");
+    rarityFilter = chip.getAttribute("data-r");
+    renderUI();
+  });
+
+  document.getElementById("btnDaily").addEventListener("click", () => {
+    const today = new Date().toDateString();
+    if (state.lastDaily === today) return alert("本日のデイリーカードは受け取り済みです！");
+    pull(1, null, () => { state.lastDaily = today; });
+  });
+  document.getElementById("pack-all").addEventListener("click", () => { currentPack = "all"; save(); });
+  document.getElementById("pack-high").addEventListener("click", () => {
+    if (!state.highUnlocked) {
+      if (state.pt < 100) return alert("ポイントが足りません（必要: 100pt）");
+      state.pt -= 100;
+      state.highUnlocked = true;
+      beep(880, 0.15);
+    }
+    currentPack = "high";
+    save();
+  });
+  document.getElementById("soundBtn").addEventListener("click", function() {
+    soundOn = !soundOn;
+    this.textContent = soundOn ? "🔊 音オン" : "🔇 音オフ";
+  });
+  document.getElementById("btnHistory").addEventListener("click", () => {
+    alert(state.history.length ? "直近の履歴:\n" + state.history.slice(0, 10).join("\n") : "まだ履歴がありません");
+  });
+  document.getElementById("btnCloseOverlay").addEventListener("click", () => {
+    document.getElementById("overlay").classList.remove("show");
+  });
+  document.getElementById("btnReset").addEventListener("click", () => {
+    if (!confirm("図鑑やポイントをすべて初期化しますか？（登録したクリエイターは残ります）")) return;
+    state = { pt: 0, owned: {}, pulls: 0, history: [], highUnlocked: false, lastDaily: "" };
+    save();
+  });
+  document.querySelectorAll(".nav-item").forEach(el => {
+    el.addEventListener("click", function() {
+      switchTab(this.getAttribute("data-tab"));
+    });
+  });
+
+  renderUI();
+})();
+</script>
+</body>
+</html>
